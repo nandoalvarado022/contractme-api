@@ -47,6 +47,8 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+RUN apk add --no-cache mysql-client mariadb-connector-c
+
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./

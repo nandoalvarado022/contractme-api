@@ -6,7 +6,6 @@ import {
 } from "@aws-sdk/client-s3";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron } from "@nestjs/schedule";
 import { format } from "date-fns";
 import { exec } from "node:child_process";
 import * as fs from "node:fs";
@@ -49,14 +48,6 @@ export class DatabaseBackupService {
     this.logger.log("AWS S3 client initialized for database backups");
   }
 
-  /**
-   * Cron job que se ejecuta todos los días a las 3:00 AM
-   * Realiza un backup de la base de datos y lo sube a S3
-   */
-  @Cron("0 3 * * *", {
-    name: "database-backup",
-    timeZone: "America/Bogota",
-  })
   async handleDatabaseBackup(): Promise<void> {
     this.logger.log("Starting database backup cron job...");
 
@@ -108,10 +99,12 @@ export class DatabaseBackupService {
       fs.mkdirSync(backupDir, { recursive: true });
     }
 
-    const dumpCommand = `mysqldump -h ${dbHost} -P ${dbPort} -u ${dbUser} -p${dbPassword} ${dbName} > "${backupFilePath}"`;
+    const dumpCommand = `mariadb-dump --no-tablespaces --skip-ssl-verify-server-cert -h ${dbHost} -P ${dbPort} -u ${dbUser} ${dbName} > "${backupFilePath}"`;
 
     try {
-      await execAsync(dumpCommand);
+      await execAsync(dumpCommand, {
+        env: { ...process.env, MYSQL_PWD: dbPassword },
+      });
       this.logger.log(`Database backup created: ${fileName}`);
 
       const stats = fs.statSync(backupFilePath);
