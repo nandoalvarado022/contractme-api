@@ -1,5 +1,6 @@
-import { NestFactory } from "@nestjs/core";
+import { HttpAdapterHost, NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { ClientErrorFilter } from "./common/filters/client-error.filter";
 import { ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 
@@ -14,6 +15,10 @@ async function bootstrap() {
     origin: "*",
     exposedHeaders: ["Set-Cookie"],
   });
+
+  app.useGlobalFilters(
+    new ClientErrorFilter(app.get(HttpAdapterHost).httpAdapter),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({
