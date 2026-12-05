@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { MailService } from "src/common/emails/mail.service";
+import { SignaturesService } from "src/signatures/signatures.service";
 import { DeepPartial, Repository } from "typeorm";
 import { GlobalVariablesService } from "../global-variables/global-variables.service";
 import { TRANSACTION_TYPE } from "../transactions/consts/transactions.const";
@@ -12,11 +16,6 @@ import { ContractTemplateEntity } from "./entities/contract_templates.entity";
 
 @Injectable()
 export class ContractService {
-  private readonly EMAIL_NOTIFICATION_SIGNATURE = "gabrielacharrisr@gmail.com";
-  private readonly EMAIL_NOTIFICATION_SIGNATURE_2 = "alvaropedrozo07@gmail.com";
-  private readonly EMAIL_NOTIFICATION_SIGNATURE_3 =
-    "nandoalvarado022@gmail.com";
-
   constructor(
     @InjectRepository(ContractTemplateEntity)
     private contractTemplatesRepository: Repository<ContractTemplateEntity>,
@@ -24,14 +23,17 @@ export class ContractService {
     private contractsRepository: Repository<ContractEntity>,
     private readonly transactionsService: TransactionsService,
     private readonly globalVariablesService: GlobalVariablesService,
-    private readonly emailService: MailService,
+    private readonly signaturesService: SignaturesService,
   ) {}
 
   async generateOne(
     generateContractDto: GenerateContractDto,
     url: string | null,
     uid: number,
+    pdf: Buffer | null = null,
   ) {
+    this.assertSignatureRequirements(generateContractDto, pdf);
+
     const costVariable = await this.globalVariablesService.findByKey(
       "contract_generation_cost",
     );
@@ -44,54 +46,38 @@ export class ContractService {
       type: TRANSACTION_TYPE.REMOVE,
     });
 
-    if (generateContractDto.hasSignature) {
-      const recipients = [
-        this.EMAIL_NOTIFICATION_SIGNATURE,
-        this.EMAIL_NOTIFICATION_SIGNATURE_2,
-        this.EMAIL_NOTIFICATION_SIGNATURE_3,
-      ];
+    const contract = await this.contractsRepository.save(
+      this.contractsRepository.create(
+        this.toContractColumns(generateContractDto, url, uid),
+      ),
+    );
 
-      const emailPayload = {
-        tenantName: generateContractDto.tenantName ?? "No especificado",
-        tenantEmail: generateContractDto.tenantEmail ?? "No especificado",
-        tenantPhone: generateContractDto.tenantPhone ?? "No especificado",
-        lessorName: generateContractDto.lessorName ?? "No especificado",
-        lessorEmail: generateContractDto.lessorEmail ?? "No especificado",
-        lessorPhone: generateContractDto.lessorPhone ?? "No especificado",
-        templateId: String(generateContractDto.templateId ?? "N/A"),
-        url: url ?? "No especificado",
-        date: new Date().toLocaleDateString("es-CO", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        }),
-      };
-
-      void Promise.allSettled(
-        recipients.map((recipient) =>
-          this.emailService.sendEmailBrevo(
-            recipient,
-            "Admin",
-            "new_generation_contract_with_signature",
-            emailPayload,
-          ),
-        ),
-      ).then((results) => {
-        results.forEach((result, index) => {
-          if (result.status === "rejected") {
-            console.error(
-              `Error sending contract signature email to ${recipients[index]}:`,
-              result.reason,
-            );
-          }
-        });
-      });
+    if (generateContractDto.hasSignature && pdf) {
+      return await this.signaturesService.requestForContract(contract, pdf);
     }
 
-    const contract = this.contractsRepository.create(
-      this.toContractColumns(generateContractDto, url, uid),
-    );
-    return await this.contractsRepository.save(contract);
+    return contract;
+  }
+
+  private assertSignatureRequirements(
+    dto: GenerateContractDto,
+    pdf: Buffer | null,
+  ) {
+    if (!dto.hasSignature) return;
+
+    const missing = [
+      !pdf && "file",
+      !dto.lessorName && "lessorName",
+      !dto.lessorEmail && "lessorEmail",
+      !dto.tenantName && "tenantName",
+      !dto.tenantEmail && "tenantEmail",
+    ].filter(Boolean);
+
+    if (missing.length > 0) {
+      throw new BadRequestException(
+        `La firma electrónica requiere: ${missing.join(", ")}`,
+      );
+    }
   }
 
   private toContractColumns(

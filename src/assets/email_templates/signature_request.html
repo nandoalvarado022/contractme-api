@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Firma tu contrato - ContractMe</title>
+  </head>
+
+  <body style="margin: 0; padding: 0; background-color: #eaeaea">
+    <table
+      width="100%"
+      border="0"
+      cellspacing="0"
+      cellpadding="0"
+      style="background-color: #eaeaea; padding: 40px 0"
+    >
+      <tr>
+        <td align="center">
+          <table
+            width="650"
+            border="0"
+            cellspacing="0"
+            cellpadding="0"
+            style="max-width: 650px; background-color: #ffffff"
+          >
+            <tr>
+              <td
+                bgcolor="#610d75"
+                style="padding: 40px; text-align: center"
+              >
+                <h1
+                  style="
+                    margin: 0;
+                    color: #ffffff;
+                    font-family: Arial, sans-serif;
+                    font-size: 28px;
+                    font-weight: bold;
+                  "
+                >
+                  Tu contrato está listo para firmar
+                </h1>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding: 40px; font-family: Arial, sans-serif">
+                <p style="margin: 0 0 16px; color: #333333; font-size: 16px">
+                  Hola <strong>{{name}}</strong>,
+                </p>
+                <p
+                  style="
+                    margin: 0 0 24px;
+                    color: #555555;
+                    font-size: 15px;
+                    line-height: 1.6;
+                  "
+                >
+                  Se generó el contrato de arrendamiento
+                  <strong>#{{contractId}}</strong> entre
+                  <strong>{{lessorName}}</strong> (arrendador) y
+                  <strong>{{tenantName}}</strong> (arrendatario). Para que
+                  tenga validez, necesitamos tu firma electrónica.
+                </p>
+
+                <table
+                  border="0"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="margin: 0 auto 24px"
+                >
+                  <tr>
+                    <td
+                      bgcolor="#db42be"
+                      style="border-radius: 6px; text-align: center"
+                    >
+                      <a
+                        href="{{signUrl}}"
+                        target="_blank"
+                        style="
+                          display: inline-block;
+                          padding: 14px 36px;
+                          color: #ffffff;
+                          font-family: Arial, sans-serif;
+                          font-size: 16px;
+                          font-weight: bold;
+                          text-decoration: none;
+                        "
+                      >
+                        Firmar contrato
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p
+                  style="
+                    margin: 0 0 8px;
+                    color: #777777;
+                    font-size: 13px;
+                    line-height: 1.5;
+                  "
+                >
+                  Si el botón no funciona, copia y pega este enlace en tu
+                  navegador:
+                </p>
+                <p
+                  style="
+                    margin: 0 0 24px;
+                    color: #610d75;
+                    font-size: 13px;
+                    word-break: break-all;
+                  "
+                >
+                  {{signUrl}}
+                </p>
+                <p
+                  style="
+                    margin: 0;
+                    color: #777777;
+                    font-size: 13px;
+                    line-height: 1.5;
+                  "
+                >
+                  Si no esperabas este correo, puedes ignorarlo.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td
+                bgcolor="#f5f5f5"
+                style="
+                  padding: 20px 40px;
+                  text-align: center;
+                  font-family: Arial, sans-serif;
+                  font-size: 12px;
+                  color: #999999;
+                "
+              >
+                ContractMe · comunicaciones@contractme.cloud
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -19,4 +19,8 @@ export const emailTemplates = {
     subject: "Nuevo Contrato Generado con Firma",
     template: "new_generation_contract_with_signature.html",
   },
+  signature_request: {
+    subject: "Firma tu contrato de arrendamiento - ContractMe",
+    template: "signature_request.html",
+  },
 };

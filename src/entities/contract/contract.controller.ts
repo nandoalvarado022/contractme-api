@@ -275,6 +275,7 @@ export class ContractController {
       generateContractDto,
       url,
       uid,
+      file?.buffer ?? null,
     );
   }
 

@@ -8,14 +8,14 @@ import { ContractTemplateFieldsEntity } from "./entities/contract_templates_fiel
 import { FilesModule } from "src/files/files.module";
 import { TransactionModule } from "../transactions/transactions.module";
 import { GlobalVariablesModule } from "../global-variables/global-variables.module";
-import { MailModule } from "src/common/emails/mail.module";
+import { SignaturesModule } from "src/signatures/signatures.module";
 
 @Module({
   imports: [
     FilesModule,
     TransactionModule,
     GlobalVariablesModule,
-    MailModule,
+    SignaturesModule,
     TypeOrmModule.forFeature([
       ContractEntity,
       ContractTemplateEntity,

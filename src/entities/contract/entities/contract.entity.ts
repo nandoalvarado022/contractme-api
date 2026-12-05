@@ -3,10 +3,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
+import { SignatureStatus } from "src/signatures/signature-provider.port";
 import { ContractTemplateEntity } from "./contract_templates.entity";
 
 @Entity({ name: "contracts" })
@@ -235,12 +237,42 @@ export class ContractEntity {
   registration_number?: string;
 
   @ApiProperty({
-    description: "Whether the contract has been signed",
+    description: "Whether an electronic signature was requested",
     example: false,
     default: false,
   })
   @Column({ default: false, type: "boolean", nullable: true })
   hasSignature: boolean;
+
+  @ApiProperty({
+    description: "Signature request id at the signature provider",
+    required: false,
+  })
+  @Index("IDX_contracts_signature_request_id")
+  @Column({ nullable: true, type: "varchar", length: 100 })
+  signature_request_id?: string;
+
+  @ApiProperty({
+    description: "Electronic signature status",
+    enum: SignatureStatus,
+    required: false,
+  })
+  @Column({ nullable: true, type: "varchar", length: 20 })
+  signature_status?: SignatureStatus;
+
+  @ApiProperty({
+    description: "URL to the signed contract PDF",
+    required: false,
+  })
+  @Column({ nullable: true, type: "text" })
+  signed_file_url?: string;
+
+  @ApiProperty({
+    description: "When every party finished signing",
+    required: false,
+  })
+  @Column({ nullable: true, type: "datetime" })
+  signed_at?: Date;
 
   @ApiProperty({
     description: "URL to the contract PDF file (optional)",
