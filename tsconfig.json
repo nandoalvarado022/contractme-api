@@ -4,7 +4,8 @@
     "declaration": true,
     "types": [
       "node",
-      "multer"
+      "multer",
+      "jest"
     ],
     "removeComments": true,
     "emitDecoratorMetadata": true,

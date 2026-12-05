@@ -6,12 +6,14 @@ import {
 } from "@aws-sdk/client-s3";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { Cron, CronExpression } from "@nestjs/schedule";
 import { format } from "date-fns";
 import { exec } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
+import { createR2Client, requireConfig } from "src/common/storage/r2-client";
 
 const execAsync = promisify(exec);
 
@@ -24,28 +26,30 @@ export class DatabaseBackupService {
   private readonly MAX_BACKUPS = 7;
 
   constructor(private configService: ConfigService) {
-    const region = this.configService.get<string>("AWS_REGION");
-    const accessKeyId = this.configService.get<string>("AWS_ACCESS_KEY_ID");
-    const secretAccessKey = this.configService.get<string>(
-      "AWS_SECRET_ACCESS_KEY",
-    );
-    const bucketName = this.configService.get<string>("AWS_BUCKET_NAME");
+    this.s3 = createR2Client(this.configService);
+    this.bucket = requireConfig(this.configService, "R2_BACKUP_BUCKET_NAME");
+    this.logger.log("R2 storage client initialized for database backups");
+  }
 
-    if (!region || !accessKeyId || !secretAccessKey || !bucketName) {
-      this.logger.error("Missing required AWS configuration for backups");
-      throw new Error("Missing required AWS configuration for backups");
+  @Cron(CronExpression.EVERY_DAY_AT_3AM, {
+    name: "database-backup",
+    timeZone: "America/Bogota",
+    waitForCompletion: true,
+  })
+  async runScheduledBackup(): Promise<void> {
+    if (this.configService.get<string>("NODE_ENV") !== "production") {
+      this.logger.log("Skipping scheduled database backup outside production");
+      return;
     }
 
-    this.s3 = new S3Client({
-      region,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
-    });
-
-    this.bucket = bucketName;
-    this.logger.log("AWS S3 client initialized for database backups");
+    try {
+      await this.handleDatabaseBackup();
+    } catch (error) {
+      this.logger.error(
+        "Scheduled database backup failed",
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   async handleDatabaseBackup(): Promise<void> {
@@ -124,7 +128,7 @@ export class DatabaseBackupService {
   }
 
   private async uploadBackupToS3(filePath: string): Promise<void> {
-    this.logger.log(`Uploading backup to S3: ${filePath}`);
+    this.logger.log(`Uploading backup to R2: ${filePath}`);
 
     try {
       const fileContent = fs.readFileSync(filePath);
@@ -151,10 +155,10 @@ export class DatabaseBackupService {
       };
 
       await this.s3.send(new PutObjectCommand(params));
-      this.logger.log(`Backup uploaded successfully to S3: ${s3Key}`);
+      this.logger.log(`Backup uploaded successfully to R2: ${s3Key}`);
     } catch (error) {
-      this.logger.error("Error uploading backup to S3:", error.stack);
-      throw new Error(`Failed to upload backup to S3: ${error.message}`);
+      this.logger.error("Error uploading backup to R2:", error.stack);
+      throw new Error(`Failed to upload backup to R2: ${error.message}`);
     }
   }
 
@@ -174,7 +178,7 @@ export class DatabaseBackupService {
       );
 
       if (!listResponse.Contents || listResponse.Contents.length === 0) {
-        this.logger.log("No backups found in S3");
+        this.logger.log("No backups found in R2");
         return;
       }
 
@@ -184,7 +188,7 @@ export class DatabaseBackupService {
         return dateB - dateA;
       });
 
-      this.logger.log(`Found ${sortedBackups.length} backups in S3`);
+      this.logger.log(`Found ${sortedBackups.length} backups in R2`);
 
       if (sortedBackups.length > this.MAX_BACKUPS) {
         const backupsToDelete = sortedBackups.slice(this.MAX_BACKUPS);

@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
+import { createR2Client, requireConfig } from "src/common/storage/r2-client";
 import { UserEntity } from "src/entities/user/user.entity";
 import { Repository } from "typeorm";
 
@@ -21,34 +22,17 @@ export class FilesService {
   private readonly logger = new Logger(FilesService.name);
   private s3: S3Client;
   private bucket: string;
+  private publicUrl: string;
 
   constructor(
     private configService: ConfigService,
     @InjectRepository(UserEntity)
     private userRepository: Repository<UserEntity>,
   ) {
-    const region = this.configService.get<string>("AWS_REGION");
-    const accessKeyId = this.configService.get<string>("AWS_ACCESS_KEY_ID");
-    const secretAccessKey = this.configService.get<string>(
-      "AWS_SECRET_ACCESS_KEY",
-    );
-    const bucketName = this.configService.get<string>("AWS_BUCKET_NAME");
-
-    if (!region || !accessKeyId || !secretAccessKey || !bucketName) {
-      this.logger.error("Missing required AWS configuration");
-      throw new Error("Missing required AWS configuration");
-    }
-
-    this.s3 = new S3Client({
-      region,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
-    });
-
-    this.bucket = bucketName;
-    this.logger.log("AWS S3 client initialized successfully");
+    this.s3 = createR2Client(this.configService);
+    this.bucket = requireConfig(this.configService, "R2_BUCKET_NAME");
+    this.publicUrl = requireConfig(this.configService, "R2_PUBLIC_URL");
+    this.logger.log("R2 storage client initialized successfully");
   }
 
   private async validateUser(uid: number): Promise<UserEntity> {
@@ -104,12 +88,12 @@ export class FilesService {
         },
       };
 
-      this.logger.log(`Uploading file to S3: ${path}`);
+      this.logger.log(`Uploading file to R2: ${path}`);
       await this.s3.send(new PutObjectCommand(params));
 
       const result = {
         path,
-        url: `${this.configService.get<string>("CLOUDFRONT_URL")}/${path}`,
+        url: `${this.publicUrl}/${path}`,
         originalName: file.originalname,
         size: file.size,
         mimetype: file.mimetype,
@@ -132,6 +116,19 @@ export class FilesService {
         "Failed to upload file to storage",
       );
     }
+  }
+
+  async uploadBuffer(path: string, body: Buffer, contentType: string) {
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: path,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+    this.logger.log(`Stored generated file in R2: ${path}`);
+    return { path, url: `${this.publicUrl}/${path}` };
   }
 
   async deleteFile(filePath: string, uid: number) {
@@ -191,7 +188,7 @@ export class FilesService {
 
       const fileInfo = {
         path: filePath,
-        url: `${this.configService.get<string>("CLOUDFRONT_URL")}/${filePath}`,
+        url: `${this.publicUrl}/${filePath}`,
         size: result.ContentLength,
         lastModified: result.LastModified,
         contentType: result.ContentType,
