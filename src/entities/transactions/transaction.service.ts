@@ -5,7 +5,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, DataSource } from "typeorm";
+import { Repository, DataSource, EntityManager } from "typeorm";
 import { TransactionsEntity } from "./entities/transactions.entity";
 import { BalanceEntity } from "../balance/entities/balance.entity";
 import { UserEntity } from "../user/user.entity";
@@ -14,7 +14,19 @@ import { GetTransactionsDto } from "./dtos/get-transactions.dto";
 import {
   TRANSACTION_TYPE,
   TRANSACTION_STATUS,
+  TransactionStatus,
+  TransactionType,
 } from "./consts/transactions.const";
+
+type CreatedTransaction = {
+  id: number;
+  uid: number;
+  createdAt: Date;
+  concept: string;
+  amount: number;
+  type: TransactionType;
+  status: TransactionStatus;
+};
 
 @Injectable()
 export class TransactionsService {
@@ -23,18 +35,29 @@ export class TransactionsService {
   constructor(
     @InjectRepository(TransactionsEntity)
     private readonly transactionsRepository: Repository<TransactionsEntity>,
-    @InjectRepository(BalanceEntity)
-    private readonly balanceRepository: Repository<BalanceEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    private readonly dataSource: DataSource,
   ) {}
 
-  async createTransaction(createTransactionDto: CreateTransactionDto) {
+  async createTransaction(
+    createTransactionDto: CreateTransactionDto,
+    manager?: EntityManager,
+  ): Promise<CreatedTransaction> {
+    if (!manager) {
+      return this.dataSource.transaction((transactionManager) =>
+        this.createTransaction(createTransactionDto, transactionManager),
+      );
+    }
+
+    const userRepository = manager.getRepository(UserEntity);
+    const balanceRepository = manager.getRepository(BalanceEntity);
+    const transactionsRepository = manager.getRepository(TransactionsEntity);
     const { uid, email, concept, amount, type } = createTransactionDto;
     let userUid = uid;
 
     if (email) {
-      const user = await this.userRepository.findOne({
+      const user = await userRepository.findOne({
         where: { email },
       });
 
@@ -49,8 +72,9 @@ export class TransactionsService {
       throw new BadRequestException("Either uid or email must be provided");
     }
 
-    const balance = await this.balanceRepository.findOne({
+    const balance = await balanceRepository.findOne({
       where: { uid: userUid },
+      lock: { mode: "pessimistic_write" },
     });
 
     if (!balance) {
@@ -74,14 +98,14 @@ export class TransactionsService {
       );
     }
 
-    const user = await this.userRepository.findOne({
+    const user = await userRepository.findOne({
       where: { uid: userUid },
     });
 
     if (!user) {
       throw new NotFoundException(`User with ID ${userUid} not found`);
     }
-    const transaction = this.transactionsRepository.create({
+    const transaction = transactionsRepository.create({
       concept,
       amount,
       type,
@@ -89,16 +113,14 @@ export class TransactionsService {
       userId: { uid: userUid },
     });
 
-    const savedTransaction = await this.transactionsRepository.save(
-      transaction,
-    );
+    const savedTransaction = await transactionsRepository.save(transaction);
 
     const newBalance = {
       ...balance,
       amount: newAmount,
       last_transaction_id: savedTransaction.id,
     };
-    await this.balanceRepository.save(newBalance);
+    await balanceRepository.save(newBalance);
 
     return {
       id: savedTransaction.id,

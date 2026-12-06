@@ -20,6 +20,7 @@ import { CronModule } from "./cron/cron.module";
 import { UserMiddleware } from "./common/middlewares/user.middleware";
 import { GlobalVariablesModule } from "./entities/global-variables/global-variables.module";
 import { buildDataSourceOptions } from "./database/data-source";
+import { BoldWebhookModule } from "./bold-webhook/bold-webhook.module";
 
 const getConnection = (configService: ConfigService): TypeOrmModuleOptions =>
   buildDataSourceOptions((key) => configService.get<string>(key));
@@ -66,6 +67,7 @@ const getConnection = (configService: ConfigService): TypeOrmModuleOptions =>
     TransactionModule,
     CronModule,
     GlobalVariablesModule,
+    BoldWebhookModule,
   ],
   controllers: [],
   providers: [],
