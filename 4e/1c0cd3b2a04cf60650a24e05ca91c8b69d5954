@@ -1,0 +1,51 @@
+src/entities/transactions/transaction.service.ts
+  s_d485e107705f55::t_fda3586aa827fc 116
+  s_d485e107705f55::t_8226592876e382 8,40,43-45,47-55,60,75,77,101,108,123
+  s_d485e107705f55::t_f5214b38198158 17-18,21-30,46
+docs/env.example
+  s_d485e107705f55::t_395f5005674d10 8-13
+src/bold-webhook/bold-webhook.controller.ts
+  s_d485e107705f55::t_8226592876e382 1-8,16-23,26-32,35-60,65-72
+  s_d485e107705f55::t_96fd6972276e03 24-25
+  s_d485e107705f55::t_fda3586aa827fc 9-15,33-34,61-64
+src/bold-webhook/bold-webhook.module.ts
+  s_d485e107705f55::t_8226592876e382 1-11
+src/entities/transactions/transaction.service.spec.ts
+  s_d485e107705f55::t_1f5d63cff284dc 53-56
+  s_d485e107705f55::t_21fdc8cb91773d 1-52,57-115
+src/app.module.ts
+  s_d485e107705f55::t_8226592876e382 23,70
+src/main.ts
+  s_d485e107705f55::t_8226592876e382 10
+src/bold-webhook/bold-webhook.service.ts
+  s_d485e107705f55::t_fda3586aa827fc 28-32,34-39,77-79
+  s_d485e107705f55::t_395f5005674d10 57
+  s_d485e107705f55::t_8226592876e382 1-27,33,40-56,58-76,80-109
+src/database/migrations/1757261300000-CreateBoldProcessedPayments.ts
+  s_d485e107705f55::t_fda3586aa827fc 3-5
+  s_d485e107705f55::t_8226592876e382 1-2,6-17
+src/bold-webhook/bold-webhook.spec.ts
+  s_d485e107705f55::t_f5214b38198158 8,10,22-25,107,112-113
+  s_d485e107705f55::t_579126bd17b0d6 27-47,108-111
+  s_d485e107705f55::t_00bd5988068bcd 3-7,9,11-21,26,48-74,79-83,87-106,114-136,147-168
+  s_d485e107705f55::t_fda3586aa827fc 75-78,84-86,137-146
+  s_d485e107705f55::t_1881cba4f302ed 1-2
+package.json
+  s_d485e107705f55::t_21fdc8cb91773d 107-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e1c0cd3b2a04cf60650a24e05ca91c8b69d5954",
+  "prompts": {},
+  "sessions": {
+    "s_d485e107705f55": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "6c6d6005-18a5-41e4-8ed8-915e9edbafb5",
+        "model": "unknown"
+      },
+      "human_author": null
+    }
+  }
+}
